@@ -45,8 +45,11 @@ const s=document.getElementById('s');s.oninput=()=>{const p=s.selectionStart;lis
 async function detail(r){const d=r.data,ph=d.photos||{};
 let t='';for(const[k,v]of Object.entries(d)){if(k=='photos')continue;
 t+='<tr><td>'+esc(nice(k))+'</td><td>'+esc(k=='gps'&&v?v.lat.toFixed(5)+', '+v.lon.toFixed(5):Array.isArray(v)?v.join(', '):v)+'</td></tr>'}
-app.innerHTML='<button class="b" id="bk">← All COPs</button><div class="c"><b>WO '+esc(d.work_order)+'</b><table>'+t+'</table></div><p class="n" id="pn">Loading photos…</p><div class="g" id="g"></div>';
+app.innerHTML='<button class="b" id="bk">← All COPs</button><div class="c"><b>WO '+esc(d.work_order)+'</b><table>'+t+'</table></div><button class="b" id="cp">Copy summary for ClickUp</button><p class="n" id="pn">Loading photos…</p><div class="g" id="g"></div>';
 document.getElementById('bk').onclick=()=>list('');
+document.getElementById('cp').onclick=async()=>{const y=x=>x||'n/a',bt=document.getElementById('cp');
+const s=['COP · WO '+d.work_order,'Site: '+y(d.customer_site_name)+' ('+y(d.site_id)+')','Tech: '+y(d.inspection_technician),'Date: '+new Date(r.created_at).toLocaleString(),'Sectors: '+(d.sectors||[]).join(', '),'Work completed: '+y(d.work_completed)+' · Resolution: '+y(d.resolution_type),'Crane lift: '+y(d.crane_lift_present),'Return visit needed: '+y(d.return_visit_needed)+(d.return_visit_reason?' ('+d.return_visit_reason+')':''),'Cabinet door locked: '+y(d.shelter_cabinet_locked)+' · Gate locked: '+y(d.compound_gate_locked),'Notes: '+(d.tech_notes||'none'),'Photos: '+Object.keys(ph).length+' stored in the COP system'].join('\n');
+try{await navigator.clipboard.writeText(s);bt.textContent='Copied ✓'}catch(e){prompt('Copy this:',s)}};
 const keys=Object.keys(ph);if(!keys.length){document.getElementById('pn').textContent='No photos.';return}
 const{data,error}=await sb.storage.from('cop-photos').createSignedUrls(keys.map(k=>ph[k]),3600);
 if(error){document.getElementById('pn').textContent='Photos failed: '+error.message;return}

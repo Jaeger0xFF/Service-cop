@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>COP Manager</title>
+<style>
+:root{--bg:#f4f6f9;--cd:#fff;--tx:#1b2430;--mu:#667085;--ac:#1f4e8c;--bd:#d5dbe3;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--cd:#1b222b;--tx:#e8edf3;--mu:#9aa6b5;--ac:#6ea8ff;--bd:#2d3744;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{position:sticky;top:0;background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;align-items:center;gap:10px;z-index:2}
+header b{flex:1;font-size:18px}header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:8px;padding:6px 10px}
+main{max-width:720px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom,0px))}
+.c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.r{cursor:pointer}.n{color:var(--mu);font-size:13px}
+input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:inherit;margin-bottom:10px}
+.b{padding:10px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:inherit;margin-bottom:10px}
+table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}td:first-child{color:var(--mu);width:42%;text-transform:capitalize}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g figure{margin:0}.g img{width:100%;border-radius:8px;display:block;background:#fff}.g figcaption{font-size:12px;color:var(--mu);margin-top:2px}
+</style></head><body>
+<header><b>COP Manager</b><button id="rf">Refresh</button></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient('https://vlbxppkedzhtemfzfbwi.supabase.co','sb_publishable_ehgyV4wSUNTIugyHTnSYYQ_afeTzvUl');
+const app=document.getElementById('app');let rows=[];
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nice=k=>k.replace(/_/g,' ').replace(/ photo$/,'');
+async function start(){
+const{data:{session}}=await sb.auth.getSession();
+if(!session){app.innerHTML='<div class="c">Sign in on the main COP app first, then reload this page.<br><br><a href="./">Open COP app</a></div>';return}
+const{data:m}=await sb.from('managers').select('user_id');
+if(!m||!m.length){app.innerHTML='<div class="c">This login isn’t set up as a manager.</div>';return}
+load()}
+async function load(){app.innerHTML='<p class="n">Loading…</p>';
+const{data,error}=await sb.from('cops').select('id,created_at,data').order('created_at',{ascending:false}).limit(200);
+if(error){app.innerHTML='<div class="c">Couldn’t load: '+esc(error.message)+'</div>';return}
+rows=data;list('')}
+function list(q){q=q.toLowerCase();
+const hit=rows.filter(r=>JSON.stringify([r.data.work_order,r.data.customer_site_name,r.data.site_id,r.data.inspection_technician]).toLowerCase().includes(q));
+app.innerHTML='<input id="s" placeholder="Search work order, site, or tech" value="'+esc(q)+'"><p class="n">'+hit.length+' of '+rows.length+' COPs</p><div id="l"></div>';
+const l=document.getElementById('l');
+hit.forEach(r=>{const d=r.data,e=document.createElement('div');e.className='c r';
+e.innerHTML='<b>WO '+esc(d.work_order)+' · '+esc(d.customer_site_name)+'</b><div class="n">'+esc(d.inspection_technician)+' · '+new Date(r.created_at).toLocaleString()+' · '+(d.work_completed=='yes'?'work completed':'not completed')+(d.return_visit_needed=='yes'?' · return visit':'')+'</div>';
+e.onclick=()=>detail(r);l.append(e)});
+const s=document.getElementById('s');s.oninput=()=>{const p=s.selectionStart;list(s.value);const n=document.getElementById('s');n.focus();n.setSelectionRange(p,p)}}
+async function detail(r){const d=r.data,ph=d.photos||{};
+let t='';for(const[k,v]of Object.entries(d)){if(k=='photos')continue;
+t+='<tr><td>'+esc(nice(k))+'</td><td>'+esc(k=='gps'&&v?v.lat.toFixed(5)+', '+v.lon.toFixed(5):Array.isArray(v)?v.join(', '):v)+'</td></tr>'}
+app.innerHTML='<button class="b" id="bk">← All COPs</button><div class="c"><b>WO '+esc(d.work_order)+'</b><table>'+t+'</table></div><p class="n" id="pn">Loading photos…</p><div class="g" id="g"></div>';
+document.getElementById('bk').onclick=()=>list('');
+const keys=Object.keys(ph);if(!keys.length){document.getElementById('pn').textContent='No photos.';return}
+const{data,error}=await sb.storage.from('cop-photos').createSignedUrls(keys.map(k=>ph[k]),3600);
+if(error){document.getElementById('pn').textContent='Photos failed: '+error.message;return}
+document.getElementById('pn').textContent=keys.length+' photos (tap one to open it full size)';
+const g=document.getElementById('g');
+keys.forEach((k,i)=>{const u=data[i]&&data[i].signedUrl;if(!u)return;const f=document.createElement('figure');
+f.innerHTML='<a href="'+u+'" target="_blank"><img loading="lazy" alt=""></a><figcaption>'+esc(nice(k))+'</figcaption>';f.querySelector('img').src=u;g.append(f)})}
+document.getElementById('rf').onclick=load;
+start();
+</script></body></html>

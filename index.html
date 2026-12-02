@@ -1,4 +1,4 @@
-# Service-cop<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Service COP</title>
@@ -22,17 +22,20 @@ input[type=text],input[type=number],input[type=email],input[type=password],selec
 .btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:17px;font-weight:600;margin-top:6px}.btn.s{background:var(--bg);color:var(--tx);border:1px solid var(--bd);font-size:15px;padding:10px}.btn:disabled{opacity:.5}
 canvas{width:100%;height:140px;border:1px solid var(--bd);border-radius:8px;background:#fff;touch-action:none}
 .m{padding:10px;border-radius:8px;margin:8px 0;font-size:14px}.m.e{background:rgba(192,57,43,.14);color:var(--er)}.m.g{background:rgba(26,127,75,.14);color:var(--ok)}.n{color:var(--mu);font-size:13px}
+.tile{display:block;width:100%;text-align:left;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);margin-bottom:8px;font:inherit}.tile b{display:block;font-size:18px}.tile span{color:var(--mu);font-size:13px}
+.dr{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}.dr>div{flex:1;min-width:0}.dr .btn{width:auto;margin:0;padding:8px 12px}header{flex-wrap:wrap}
 </style></head><body>
-<header><b>Service COP</b><span id="q"></span><button id="out" hidden>Sign out</button></header>
+<header><b id="ttl">COPs</b><span id="q"></span><button id="hm" hidden>Home</button><button id="sd" hidden>Save draft</button><button id="out" hidden>Sign out</button></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const sb=supabase.createClient('https://vlbxppkedzhtemfzfbwi.supabase.co','sb_publishable_ehgyV4wSUNTIugyHTnSYYQ_afeTzvUl');
 const $=s=>document.querySelector(s),app=$('#app');
 // ---- offline queue (IndexedDB) ----
-const dbp=new Promise((ok,no)=>{const r=indexedDB.open('cop',1);r.onupgradeneeded=()=>r.result.createObjectStore('q',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
-const tx=async(m,f)=>{const d=await dbp;return new Promise((ok,no)=>{const t=d.transaction('q',m),o=f(t.objectStore('q'));t.oncomplete=()=>ok(o.result);t.onerror=()=>no(t.error)})};
-const qAll=()=>tx('readonly',s=>s.getAll()),qPut=r=>tx('readwrite',s=>s.put(r)),qDel=i=>tx('readwrite',s=>s.delete(i));
+const dbp=new Promise((ok,no)=>{const r=indexedDB.open('cop',2);r.onupgradeneeded=()=>{const d=r.result;if(!d.objectStoreNames.contains('q'))d.createObjectStore('q',{keyPath:'id'});if(!d.objectStoreNames.contains('d'))d.createObjectStore('d',{keyPath:'id'})};r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const tx=async(n,m,f)=>{const d=await dbp;return new Promise((ok,no)=>{const t=d.transaction(n,m),o=f(t.objectStore(n));t.oncomplete=()=>ok(o.result);t.onerror=()=>no(t.error)})};
+const qAll=()=>tx('q','readonly',s=>s.getAll()),qPut=r=>tx('q','readwrite',s=>s.put(r)),qDel=i=>tx('q','readwrite',s=>s.delete(i));
+const dAll=()=>tx('d','readonly',s=>s.getAll()),dPut=r=>tx('d','readwrite',s=>s.put(r)),dDel=i=>tx('d','readwrite',s=>s.delete(i));
 // ---- form definition: [key,label,type,required,options,showWhen,longLabel] ----
 const SECT=['alpha','beta','gamma','delta','epsilon','zeta'],cap=s=>s[0].toUpperCase()+s.slice(1);
 const T=(k,l)=>[k,l,'t',1],YN=(k,l)=>[k,l,'yn',1],PH=(k,l,r=1,sh)=>[k,l,'p',r,0,sh];
@@ -58,21 +61,21 @@ d.innerHTML=h;return d}
 const refresh=()=>document.querySelectorAll('.f').forEach(d=>{const f=FM[d.dataset.k];if(f)d.hidden=f[5]?!f[5](v):false});
 function shrink(f){return new Promise(ok=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>ok(b||f),'image/jpeg',.8)};i.onerror=()=>ok(f);i.src=URL.createObjectURL(f)})}
 // ---- screens ----
-function login(msg){$('#out').hidden=true;app.innerHTML=`<section><h2>Sign in</h2><div class="f"><label>Email</label><input id="em" type="email" autocomplete="username"></div><div class="f"><label>Password</label><input id="pw" type="password" autocomplete="current-password"></div><div id="le" class="m e" ${msg?'':'hidden'}>${msg||''}</div><button class="btn" id="lg">Sign in</button></section>`;
+function login(msg){hdr('login');app.innerHTML=`<section><h2>Sign in</h2><div class="f"><label>Email</label><input id="em" type="email" autocomplete="username"></div><div class="f"><label>Password</label><input id="pw" type="password" autocomplete="current-password"></div><div id="le" class="m e" ${msg?'':'hidden'}>${msg||''}</div><button class="btn" id="lg">Sign in</button></section>`;
 $('#lg').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error){$('#le').hidden=false;$('#le').textContent=error.message}else start()}}
 function showPage(n){pg=n;document.querySelectorAll('.pg').forEach((d,i)=>d.hidden=i!=n);$('#pn').textContent='Page '+(n+1)+' of 4';$('#bk').style.visibility=n?'visible':'hidden';$('#fw').style.visibility=n<3?'visible':'hidden';$('#er').hidden=true;if(n==3)initSig();window.scrollTo(0,0)}
-function initSig(){const cv=$('#sg');if(sgInit||!cv)return;sgInit=1;const r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;const cx=cv.getContext('2d');cx.lineWidth=2.5;cx.lineCap='round'}
+function initSig(){const cv=$('#sg');if(sgInit||!cv)return;sgInit=1;const r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;const cx=cv.getContext('2d');cx.lineWidth=2.5;cx.lineCap='round';if(sigBlob){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0,cv.width,cv.height);sig=true};im.src=URL.createObjectURL(sigBlob)}}
 function syncSectors(){const sel=v.sectors||[],box=$('#s3');
 SECT.forEach(s=>{const id='sb_'+s,ex=document.getElementById(id);
 if(sel.includes(s)&&!ex){const b=document.createElement('div');b.id=id;b.innerHTML=`<h1 class="sn">${s}</h1>`;const sc=document.createElement('section');
 SF.forEach(([k,l])=>{const x=[`${s}_${k}_photo`,l,'p',k=='new_rru_serial'?0:1,0,0,cap(s)+' '+l];FM[x[0]]=x;sc.append(fld(x))});b.append(sc);box.append(b)}
 else if(!sel.includes(s)&&ex){ex.querySelectorAll('.f').forEach(d=>{delete FM[d.dataset.k];delete p[d.dataset.k]});ex.remove()}});
 SECT.forEach(s=>{const e=document.getElementById('sb_'+s);if(e)box.append(e)});$('#s3n').hidden=sel.length>0}
-function form(note){v={};p={};gps=null;sig=false;xn=0;FM={};pg=0;sgInit=0;$('#out').hidden=false;app.innerHTML='';
+function form(note,dr){v={};p={};gps=null;sig=false;xn=0;FM={};EX={};pg=0;sgInit=0;draftId=dr?dr.id:null;sigBlob=dr?dr.sig:null;hdr('form');app.innerHTML='';
 const f=document.createElement('form');f.noValidate=true;
 const sec=t=>{const s=document.createElement('section');if(t)s.innerHTML=`<h2>${t}</h2>`;return s};
 const extra=pre=>{const s=sec('Additional photos');s.insertAdjacentHTML('beforeend','<div class="ex"></div><button type="button" class="btn s">+ Add photo</button>');
-s.lastChild.onclick=()=>{xn++;const x=[`${pre}_${xn}`,`Extra photo ${xn}`,'p',0];FM[x[0]]=x;s.querySelector('.ex').append(fld(x))};return s};
+EX[pre]=s;s.lastChild.onclick=()=>addX(pre);return s};
 f.insertAdjacentHTML('afterbegin','<div id="er" class="m e" hidden></div>');
 PG.forEach(([t,ss,ex],i)=>{const d=document.createElement('div');d.className='pg';d.dataset.i=i;d.hidden=i>0;if(t)d.innerHTML=`<h1>${t}</h1>`;
 ss.forEach(([st,fs])=>{const s=sec(st);if(st=='Job info')s.insertAdjacentHTML('beforeend','<div class="f"><label>Location</label><button type="button" class="btn s" id="gps">Capture GPS</button><div class="n" id="go">Not captured</div></div>');
@@ -92,7 +95,7 @@ $('#gps').onclick=()=>{$('#go').textContent='Locating…';navigator.geolocation?
 const cv=$('#sg'),cx=cv.getContext('2d');let dn=0;
 const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
 cv.onpointerdown=e=>{dn=1;sig=true;cx.beginPath();cx.moveTo(...pt(e));cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dn){cx.lineTo(...pt(e));cx.stroke()}};cv.onpointerup=()=>dn=0;
-$('#cl').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sig=false};
+$('#cl').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sig=false;sigBlob=null};
 f.onsubmit=async e=>{e.preventDefault();const er=$('#er'),miss=[];let first=-1;
 document.querySelectorAll('.f').forEach(d=>d.classList.remove('bad'));
 for(const k in FM){const x=FM[k];if(!x[3]||!show(k))continue;const ok=x[2]=='p'?p[k]:x[2]=='m'?(v[k]||[]).length:v[k];
@@ -104,8 +107,29 @@ const data={survey_type:'service_cop',visit_at:new Date().toISOString(),gps},ph=
 for(const k in FM){if(!show(k))continue;if(FM[k][2]=='p'){if(p[k])ph[k]=p[k]}else if(v[k]!==undefined)data[k]=v[k]}
 ph.tech_signature=await new Promise(o=>cv.toBlob(o,'image/png'));
 await qPut({id:crypto.randomUUID(),data,photos:ph,saved:Date.now()});
-form('Saved on this phone. It uploads automatically when you have signal.');sync()};
-showPage(0)}
+if(draftId)await dDel(draftId);home('Saved on this phone. It uploads automatically when you have signal.');sync()};
+if(dr)restore(dr);else showPage(0)}
+// ---- home, drafts ----
+let draftId=null,sigBlob=null,EX={};
+const COPS=[{id:'service',name:'Service COP',desc:'Close-out for a service visit'}];
+function hdr(m){$('#ttl').textContent=m=='form'?'Service COP':'COPs';$('#hm').hidden=$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
+function addX(pre,key){const k=key||`${pre}_${++xn}`,x=[k,'Extra photo '+k.split('_')[1],'p',0];FM[k]=x;EX[pre].querySelector('.ex').append(fld(x))}
+async function saveDraft(){const cv=$('#sg');
+const sg=sig&&sgInit?await new Promise(o=>cv.toBlob(o,'image/png')):sigBlob;
+await dPut({id:draftId||(draftId=crypto.randomUUID()),v:{...v},p:{...p},gps,sig:sg||null,ex:[...document.querySelectorAll('.ex .f')].map(d=>d.dataset.k),pg,title:(v.work_order?'WO '+v.work_order:'Untitled draft')+(v.customer_site_name?' · '+v.customer_site_name:''),saved:Date.now()})}
+function restore(dr){dr.ex.forEach(k=>addX(k.split('_')[0],k));
+v={...dr.v};p={...dr.p};gps=dr.gps;xn=dr.ex.reduce((a,k)=>Math.max(a,+k.split('_')[1]),0);
+document.querySelectorAll('form [name]').forEach(el=>{const x=v[el.name];if(x===undefined||el.type=='file')return;
+if(el.type=='radio')el.checked=el.value==x;else if(el.type=='checkbox')el.checked=x.includes(el.value);else el.value=x});
+syncSectors();
+Object.keys(p).forEach(k=>{const f=document.querySelector(`.f[data-k="${k}"] input[type=file]`);if(f){const im=f.nextElementSibling;im.src=URL.createObjectURL(p[k]);im.hidden=false}});
+refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
+async function home(note){hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
+app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
+app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>form());
+ds.forEach(d=>{const e=document.createElement('div');e.className='dr';e.innerHTML='<div><b></b><div class="n"></div></div><button class="btn s">Resume</button><button class="btn s">Delete</button>';
+e.querySelector('b').textContent=d.title;e.querySelector('.n').textContent='Saved '+new Date(d.saved).toLocaleString();
+const[r,x]=e.querySelectorAll('button');r.onclick=()=>form(null,d);x.onclick=async()=>{if(confirm('Delete this draft?')){await dDel(d.id);home()}};$('#dl').append(e)})}
 // ---- sync ----
 let busy=0,lastErr='';
 async function sync(){if(busy)return;busy=1;try{const{data:{session}}=await sb.auth.getSession();if(!session){busy=0;return}
@@ -118,7 +142,9 @@ if(error&&error.code!='23505')throw new Error('saving record: '+error.message);a
 async function status(){const n=(await qAll()).length;$('#q').textContent=n?`${n} waiting to upload${lastErr?' ⚠':''}`:'All uploaded';$('#q').title=lastErr}
 $('#q').onclick=()=>{sync();if(lastErr)alert(lastErr)};
 $('#out').onclick=async()=>{await sb.auth.signOut();login()};
-async function start(){const{data:{session}}=await sb.auth.getSession();if(session){form();sync()}else login();status()}
+$('#hm').onclick=()=>{if(confirm('Go home? Anything not saved as a draft will be lost.'))home()};
+$('#sd').onclick=async()=>{await saveDraft();home('Draft saved. Resume it any time from Drafts below.')};
+async function start(){const{data:{session}}=await sb.auth.getSession();if(session){home();sync()}else login();status()}
 addEventListener('online',sync);setInterval(sync,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 start();

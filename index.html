@@ -111,7 +111,7 @@ if(draftId)await dDel(draftId);home('Saved on this phone. It uploads automatical
 if(dr)restore(dr);else showPage(0)}
 // ---- home, drafts ----
 let draftId=null,sigBlob=null,EX={};
-const COPS=[{id:'service',name:'Service COP',desc:'Close-out for a service visit'}];
+const COPS=[{id:'service',name:'Service COP',desc:'Close-out for a service visit'},{id:'logbook',name:'Logbook',desc:'Job materials. Opens in a new tab',url:'https://murphy-tower-logbook1.vercel.app/'}];
 function hdr(m){$('#ttl').textContent=m=='form'?'Service COP':'COPs';$('#hm').hidden=$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
 function addX(pre,key){const k=key||`${pre}_${++xn}`,x=[k,'Extra photo '+k.split('_')[1],'p',0];FM[k]=x;EX[pre].querySelector('.ex').append(fld(x))}
 async function saveDraft(){const cv=$('#sg');
@@ -125,8 +125,8 @@ syncSectors();
 Object.keys(p).forEach(k=>{const f=document.querySelector(`.f[data-k="${k}"] input[type=file]`);if(f){const im=f.nextElementSibling;im.src=URL.createObjectURL(p[k]);im.hidden=false}});
 refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
 async function home(note){hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
-app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
-app.querySelectorAll('.tile').forEach(t=>t.onclick=()=>form());
+app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}${c.url?' ↗':''}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
+app.querySelectorAll('.tile').forEach((t,i)=>t.onclick=()=>COPS[i].url?window.open(COPS[i].url,'_blank','noopener'):form());
 ds.forEach(d=>{const e=document.createElement('div');e.className='dr';e.innerHTML='<div><b></b><div class="n"></div></div><button class="btn s">Resume</button><button class="btn s">Delete</button>';
 e.querySelector('b').textContent=d.title;e.querySelector('.n').textContent='Saved '+new Date(d.saved).toLocaleString();
 const[r,x]=e.querySelectorAll('button');r.onclick=()=>form(null,d);x.onclick=async()=>{if(confirm('Delete this draft?')){await dDel(d.id);home()}};$('#dl').append(e)})}

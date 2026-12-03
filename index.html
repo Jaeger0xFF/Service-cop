@@ -24,6 +24,7 @@ canvas{width:100%;height:140px;border:1px solid var(--bd);border-radius:8px;back
 .m{padding:10px;border-radius:8px;margin:8px 0;font-size:14px}.m.e{background:rgba(192,57,43,.14);color:var(--er)}.m.g{background:rgba(26,127,75,.14);color:var(--ok)}.n{color:var(--mu);font-size:13px}
 .tile{display:block;width:100%;text-align:left;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);margin-bottom:8px;font:inherit}.tile b{display:block;font-size:18px}.tile span{color:var(--mu);font-size:13px}
 .dr{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}.dr>div{flex:1;min-width:0}.dr .btn{width:auto;margin:0;padding:8px 12px}header{flex-wrap:wrap}
+.f .cw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.f .cw img{width:64px;height:64px;object-fit:cover;border-radius:6px;margin:0;max-height:none}
 </style></head><body>
 <header><b id="ttl">COPs</b><span id="q"></span><button id="hm" hidden>Home</button><button id="sd" hidden>Save draft</button><button id="out" hidden>Sign out</button></header>
 <main id="app"></main>
@@ -59,14 +60,14 @@ if(t=='s')h+=`<select name="${k}"><option value="">Select…</option>${o.map(x=>
 if(t=='yn')h+=`<div class="yn">${['yes','no'].map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x=='yes'?'Yes':'No'}</span></label>`).join('')}</div>`;
 if(t=='r')h+=`<div class="yn">${o.map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x}</span></label>`).join('')}</div>`;
 if(t=='m')h+=`<div class="chk">${o.map(x=>`<label><input type="checkbox" name="${k}" value="${x}"> ${x}</label>`).join('')}</div>`;
-if(t=='p')h+=`<input type="file" name="${k}" accept="image/*"><img hidden alt="">`;
+if(t=='p')h+=`<input type="file" name="${k}" accept="image/*"><img hidden alt=""><div class="cw" data-k="${k}"></div>`;
 d.innerHTML=h;return d}
 const refresh=()=>document.querySelectorAll('.f').forEach(d=>{const f=FM[d.dataset.k];if(f)d.hidden=f[5]?!f[5](v):false});
 function shrink(f){return new Promise(ok=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>ok(b||f),'image/jpeg',.8)};i.onerror=()=>ok(f);i.src=URL.createObjectURL(f)})}
 // ---- screens ----
 function login(msg){hdr('login');app.innerHTML=`<section><h2>Sign in</h2><div class="f"><label>Email</label><input id="em" type="email" autocomplete="username"></div><div class="f"><label>Password</label><input id="pw" type="password" autocomplete="current-password"></div><div id="le" class="m e" ${msg?'':'hidden'}>${msg||''}</div><button class="btn" id="lg">Sign in</button></section>`;
 $('#lg').onclick=async()=>{const{error}=await sb.auth.signInWithPassword({email:$('#em').value.trim(),password:$('#pw').value});if(error){$('#le').hidden=false;$('#le').textContent=error.message}else start()}}
-function showPage(n){pg=n;document.querySelectorAll('.pg').forEach((d,i)=>d.hidden=i!=n);$('#pn').textContent='Page '+(n+1)+' of 4';$('#bk').style.visibility=n?'visible':'hidden';$('#fw').style.visibility=n<3?'visible':'hidden';$('#er').hidden=true;if(n==3)initSig();window.scrollTo(0,0)}
+function showPage(n){pg=n;document.querySelectorAll('.pg').forEach((d,i)=>d.hidden=i!=n);$('#pn').textContent='Page '+(n+1)+' of 4';$('#bk').style.visibility=n?'visible':'hidden';$('#fw').style.visibility=n<3?'visible':'hidden';$('#er').hidden=true;if(n==3)initSig();window.scrollTo(0,0);autosave()}
 function initSig(){const cv=$('#sg');if(sgInit||!cv)return;sgInit=1;const r=cv.getBoundingClientRect();cv.width=r.width;cv.height=r.height;const cx=cv.getContext('2d');cx.lineWidth=2.5;cx.lineCap='round';if(sigBlob){const im=new Image();im.onload=()=>{cx.drawImage(im,0,0,cv.width,cv.height);sig=true};im.src=URL.createObjectURL(sigBlob)}}
 function syncSectors(){const sel=v.sectors||[],box=$('#s3');
 SECT.forEach(s=>{const id='sb_'+s,ex=document.getElementById(id);
@@ -74,7 +75,7 @@ if(sel.includes(s)&&!ex){const b=document.createElement('div');b.id=id;b.innerHT
 TY.sf.forEach(([k,l,o,t])=>{t=t||'p';const x=[t=='p'?`${s}_${k}_photo`:`${s}_${k}`,l,t,o?0:1,0,0,cap(s)+' '+l];FM[x[0]]=x;sc.append(fld(x))});b.append(sc);box.append(b)}
 else if(!sel.includes(s)&&ex){ex.querySelectorAll('.f').forEach(d=>{delete FM[d.dataset.k];delete p[d.dataset.k]});ex.remove()}});
 SECT.forEach(s=>{const e=document.getElementById('sb_'+s);if(e)box.append(e)});$('#s3n').hidden=sel.length>0}
-function form(note,dr,ty){TY=TYPES[(dr&&dr.type)||ty||'service'];v={};p={};gps=null;sig=false;xn=0;FM={};EX={};pg=0;sgInit=0;draftId=dr?dr.id:null;sigBlob=dr?dr.sig:null;hdr('form');app.innerHTML='';
+function form(note,dr,ty){TY=TYPES[(dr&&dr.type)||ty||'service'];v={};p={};gps=null;sig=false;xn=0;FM={};EX={};pg=0;sgInit=0;draftId=dr?dr.id:null;sigBlob=dr?dr.sig:null;crew=dr?dr.crew||null:null;inForm=1;hdr('form');app.innerHTML='';
 const f=document.createElement('form');f.noValidate=true;
 const sec=t=>{const s=document.createElement('section');if(t)s.innerHTML=`<h2>${t}</h2>`;return s};
 const extra=pre=>{const s=sec('Additional photos');s.insertAdjacentHTML('beforeend','<div class="ex"></div><button type="button" class="btn s">+ Add photo</button>');
@@ -83,43 +84,78 @@ f.insertAdjacentHTML('afterbegin','<div id="er" class="m e" hidden></div>');
 PG.forEach(([t,ss,ex],i)=>{const d=document.createElement('div');d.className='pg';d.dataset.i=i;d.hidden=i>0;if(t)d.innerHTML=`<h1>${t}</h1>`;
 ss.forEach(([st,fs])=>{const s=sec(st);if(st=='Job info')s.insertAdjacentHTML('beforeend','<div class="f"><label>Location</label><button type="button" class="btn s" id="gps">Capture GPS</button><div class="n" id="go">Not captured</div></div>');
 fs.forEach(x=>{FM[x[0]]=x;s.append(fld(x))});d.append(s)});
+if(i==0){const s=sec();s.id='crewsec';d.append(s)}
 if(i==2)d.insertAdjacentHTML('beforeend','<div id="s3"><p class="n" id="s3n">Pick a sector on page 1 first.</p></div>');
 if(ex)d.append(extra(ex));
 if(i==3){const s=sec('Close-out');const x=['tech_notes','Technician notes','a',0];FM[x[0]]=x;s.append(fld(x));
 s.insertAdjacentHTML('beforeend','<div class="f"><label>Technician signature *</label><canvas id="sg"></canvas><button type="button" class="btn s" id="cl">Clear signature</button></div>');d.append(s);d.insertAdjacentHTML('beforeend','<button class="btn" id="go2">Save COP</button>')}
 f.append(d)});
 f.insertAdjacentHTML('beforeend','<nav><button type="button" id="bk" aria-label="Back">←</button><span id="pn"></span><button type="button" id="fw" aria-label="Next">→</button></nav>');
-app.append(f);if(note)app.insertAdjacentHTML('afterbegin',`<div class="m g">${note}</div>`);
-f.onchange=async e=>{const t=e.target;if(t.type=='file'){const x=t.files[0];if(!x)return;p[t.name]=await shrink(x);const im=t.nextElementSibling;im.src=URL.createObjectURL(p[t.name]);im.hidden=false;return}
-if(t.type=='checkbox'){v[t.name]=[...f.querySelectorAll(`[name=${t.name}]:checked`)].map(c=>c.value);if(t.name=='sectors')syncSectors()}else v[t.name]=t.value;refresh()};
-f.oninput=e=>{if(e.target.type=='text'||e.target.type=='number'||e.target.tagName=='TEXTAREA')v[e.target.name]=e.target.value};
+app.append(f);if(note)app.insertAdjacentHTML('afterbegin',`<div class="m g">${note}</div>`);crewUI('solo');if(crew)crewStart();
+f.onchange=async e=>{const t=e.target;if(t.name=='cmode'){crewUI(t.value);return}if(t.type=='file'){const x=t.files[0];if(!x)return;const b=await shrink(x);if(crew){await crewAdd(t.name,b);t.value='';return}p[t.name]=b;const im=t.nextElementSibling;im.src=URL.createObjectURL(p[t.name]);im.hidden=false;autosave();return}
+if(t.type=='checkbox'){v[t.name]=[...f.querySelectorAll(`[name=${t.name}]:checked`)].map(c=>c.value);if(t.name=='sectors')syncSectors()}else v[t.name]=t.value;refresh();autosave()};
+f.oninput=e=>{if(e.target.name&&(e.target.type=='text'||e.target.type=='number'||e.target.tagName=='TEXTAREA')){v[e.target.name]=e.target.value;autosave()}};
 $('#bk').onclick=()=>showPage(pg-1);$('#fw').onclick=()=>showPage(pg+1);
-$('#gps').onclick=()=>{$('#go').textContent='Locating…';navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>{gps={lat:q.coords.latitude,lon:q.coords.longitude};$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5)},()=>$('#go').textContent='GPS unavailable. You can still save.',{enableHighAccuracy:true,timeout:15000}):0};
+$('#gps').onclick=()=>{$('#go').textContent='Locating…';navigator.geolocation?navigator.geolocation.getCurrentPosition(q=>{gps={lat:q.coords.latitude,lon:q.coords.longitude};$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);autosave()},()=>$('#go').textContent='GPS unavailable. You can still save.',{enableHighAccuracy:true,timeout:15000}):0};
 const cv=$('#sg'),cx=cv.getContext('2d');let dn=0;
 const pt=e=>{const b=cv.getBoundingClientRect();return[e.clientX-b.left,e.clientY-b.top]};
-cv.onpointerdown=e=>{dn=1;sig=true;cx.beginPath();cx.moveTo(...pt(e));cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dn){cx.lineTo(...pt(e));cx.stroke()}};cv.onpointerup=()=>dn=0;
-$('#cl').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sig=false;sigBlob=null};
+cv.onpointerdown=e=>{dn=1;sig=true;cx.beginPath();cx.moveTo(...pt(e));cv.setPointerCapture(e.pointerId)};cv.onpointermove=e=>{if(dn){cx.lineTo(...pt(e));cx.stroke()}};cv.onpointerup=()=>{dn=0;autosave()};
+$('#cl').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);sig=false;sigBlob=null;autosave()};
 f.onsubmit=async e=>{e.preventDefault();const er=$('#er'),miss=[];let first=-1;
 document.querySelectorAll('.f').forEach(d=>d.classList.remove('bad'));
-for(const k in FM){const x=FM[k];if(!x[3]||!show(k))continue;const ok=x[2]=='p'?p[k]:x[2]=='m'?(v[k]||[]).length:v[k];
+for(const k in FM){const x=FM[k];if(!x[3]||!show(k))continue;const ok=x[2]=='p'?(p[k]||(crew&&hasPool(k))):x[2]=='m'?(v[k]||[]).length:v[k];
 if(!ok){const el=f.querySelector(`.f[data-k="${k}"]`);el.classList.add('bad');miss.push(x[6]||x[1]);const i=+el.closest('.pg').dataset.i;if(first<0||i<first)first=i}}
 if(!sig){miss.push('Signature');if(first<0)first=3}
 if(miss.length){showPage(first);er.hidden=false;er.textContent='Still needed: '+miss.join(', ');return}
-$('#go2').disabled=true;
+inForm=0;clearTimeout(at);$('#go2').disabled=true;
 const data={survey_type:TY.survey,visit_at:new Date().toISOString(),gps},ph={};
 for(const k in FM){if(!show(k))continue;if(FM[k][2]=='p'){if(p[k])ph[k]=p[k]}else if(v[k]!==undefined)data[k]=v[k]}
 ph.tech_signature=await new Promise(o=>cv.toBlob(o,'image/png'));
-await qPut({id:crypto.randomUUID(),data,photos:ph,saved:Date.now()});
+const exr={};if(crew){data.crew_job=crew.id;const seen={};[...pool.map(r=>[r.field_key,r.path]),...loc.filter(r=>!pool.some(q=>q.path==r.path)).map(r=>[r.key,r.path])].forEach(([k,pa])=>{seen[k]=(seen[k]||0)+1;exr[seen[k]>1?k+'__'+seen[k]:k]=pa})}
+await qPut({id:crypto.randomUUID(),data,photos:ph,extra:exr,saved:Date.now()});
 if(draftId)await dDel(draftId);home('Saved on this phone. It uploads automatically when you have signal.');sync()};
 refresh();if(dr)restore(dr);else showPage(0)}
 // ---- home, drafts ----
-let draftId=null,sigBlob=null,EX={};
+let draftId=null,sigBlob=null,EX={},at=0,inForm=0,crew=null,pool=[],loc=[],urls={},cpoll=0;
+const hasPool=k=>pool.some(r=>r.field_key==k)||loc.some(r=>r.key==k);
+async function crewPull(){if(!crew)return;
+const{data}=await sb.from('job_photos').select('id,field_key,path').eq('job_id',crew.id).order('created_at');
+if(data){pool=data;const need=data.map(r=>r.path).filter(x=>!urls[x]);
+if(need.length){const{data:s}=await sb.storage.from('cop-photos').createSignedUrls(need,3600);(s||[]).forEach(o=>{if(o.signedUrl)urls[o.path]=o.signedUrl})}}
+crewDraw()}
+function crewDraw(){document.querySelectorAll('.cw').forEach(c=>{const k=c.dataset.k;c.innerHTML='';
+[...pool.filter(r=>r.field_key==k).map(r=>urls[r.path]),...loc.filter(r=>r.key==k&&!pool.some(q=>q.path==r.path)).map(r=>r.url)].forEach(u=>{if(!u)return;const i=document.createElement('img');i.src=u;c.append(i)})});
+const n=document.getElementById('cn');if(n)n.textContent=pool.length+' photos on this crew COP so far'}
+async function crewAdd(k,b){const id=crypto.randomUUID(),path=`jobs/${crew.id}/${id}.jpg`;loc.push({key:k,url:URL.createObjectURL(b),path});crewDraw();await qPut({id,kind:'cp',job:crew.id,key:k,blob:b,path,saved:Date.now()});sync()}
+async function crewStart(){pool=[];loc=(await qAll()).filter(r=>r.kind=='cp'&&r.job==crew.id).map(r=>({key:r.key,url:URL.createObjectURL(r.blob),path:r.path}));clearInterval(cpoll);cpoll=setInterval(crewPull,15000);crewPull()}
+function crewUI(m){const s=$('#crewsec');
+if(crew){s.innerHTML=`<h2>Crew COP</h2><div class="n">Crew code. Share it with teammates on site. It works for 2 days.</div><b style="font-size:28px;letter-spacing:.15em">${crew.code}</b><div class="n" id="cn"></div>`;crewDraw();return}
+s.innerHTML=`<h2>Working with a crew?</h2><div class="yn">${[['solo','Just me'],['start','Start crew'],['join','Join crew']].map(([x,l])=>`<label><input type="radio" name="cmode" value="${x}" ${x==m?'checked':''}><span>${l}</span></label>`).join('')}</div><div id="cb"></div>`;
+const b=$('#cb');
+if(m=='start'){b.innerHTML='<p class="n">Fill in the work order and site name above. Start the crew before adding photos so teammates can see them.</p><button type="button" class="btn s" id="cc">Create crew code</button><div id="ce" class="n"></div>';
+$('#cc').onclick=async()=>{if(!v.work_order||!v.customer_site_name){$('#ce').textContent='Enter the work order and site name above first.';return}
+const{data,error}=await sb.rpc('create_job',{p_type:TY.id,p_wo:v.work_order,p_site:v.customer_site_name});
+if(error||!data||!data[0]){$('#ce').textContent='Could not create: '+(error?error.message:'no response');return}
+crew={id:data[0].o_id,code:data[0].o_code,wo:v.work_order,site:v.customer_site_name,lead:true};crewUI();crewStart();autosave(true)}}
+if(m=='join'){b.innerHTML='<input type="text" id="jc" placeholder="Crew code" autocapitalize="characters" autocomplete="off"><button type="button" class="btn s" id="jb">Join</button><div id="je" class="n"></div>';
+$('#jb').onclick=async()=>{const{data,error}=await sb.rpc('join_job',{p_code:$('#jc').value});if(error||!data||!data[0]){$('#je').textContent=error?error.message:'No crew COP found';return}crewScreen(data[0])}}}
+function crewScreen(j){inForm=0;clearTimeout(at);localStorage.removeItem('activeCop');TY=TYPES[j.o_type]||TYPES.service;crew={id:j.o_id,wo:j.o_wo,site:j.o_site,lead:false};hdr('crew');
+app.innerHTML='<section><h2>Crew COP</h2><b id="cj"></b><div class="n">Photos you add go into this COP, and everyone on it can see them. The person who started it saves the final COP.</div><div class="n" id="cn"></div></section><section><h2>Which sector are you on?</h2><div class="chk" id="cs"></div></section><div id="cl2"></div>';
+$('#cj').textContent='WO '+(j.o_wo||'')+' · '+(j.o_site||'');
+$('#cs').innerHTML=SECT.map(s=>`<label><input type="checkbox" value="${s}"> ${s}</label>`).join('');
+const draw=()=>{const sel=[...document.querySelectorAll('#cs input:checked')].map(c=>c.value),box=$('#cl2');box.innerHTML='';
+const add=(t,fs)=>{const s=document.createElement('section');s.innerHTML=`<h2>${t}</h2>`;fs.forEach(([k,l])=>{const d=document.createElement('div');d.className='f';d.dataset.k=k;d.innerHTML=`<label>${l}</label><input type="file" accept="image/*"><div class="cw" data-k="${k}"></div>`;d.querySelector('input').onchange=async e=>{const x=e.target.files[0];if(x){await crewAdd(k,await shrink(x));e.target.value=''}};s.append(d)});box.append(s)};
+add('Site photos',PG[1][1][0][1]);
+sel.forEach(s=>add(cap(s),TY.sf.filter(f=>f[3]!='t').map(([k,l])=>[`${s}_${k}_photo`,l])));
+add('After work',PG[3][1][1][1].filter(f=>f[2]=='p'));crewDraw()};
+$('#cs').onchange=draw;draw();crewStart()}
+function autosave(now){if(!inForm)return;clearTimeout(at);at=setTimeout(saveDraft,now?0:700)}
 const COPS=[{id:'service',name:'Service COP',desc:'RRU swap close-out'},{id:'antenna',name:'Antenna replacement',desc:'Antenna swap close-out'},{id:'logbook',name:'Logbook',desc:'Job materials. Opens in a new tab',url:'https://murphy-tower-logbook1.vercel.app/'}];
-function hdr(m){$('#ttl').textContent=m=='form'?TY.name:'COPs';$('#hm').hidden=$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
+function hdr(m){$('#ttl').textContent=m=='form'?TY.name:m=='crew'?'Crew photos':'COPs';$('#hm').hidden=m!='form'&&m!='crew';$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
 function addX(pre,key){const k=key||`${pre}_${++xn}`,x=[k,'Extra photo '+k.split('_')[1],'p',0];FM[k]=x;EX[pre].querySelector('.ex').append(fld(x))}
-async function saveDraft(){const cv=$('#sg');
+async function saveDraft(){if(!inForm||!(Object.keys(v).length||Object.keys(p).length||sig||sigBlob||gps))return false;const cv=$('#sg');
 const sg=sig&&sgInit?await new Promise(o=>cv.toBlob(o,'image/png')):sigBlob;
-await dPut({id:draftId||(draftId=crypto.randomUUID()),type:TY.id,v:{...v},p:{...p},gps,sig:sg||null,ex:[...document.querySelectorAll('.ex .f')].map(d=>d.dataset.k),pg,title:(v.work_order?'WO '+v.work_order:'Untitled draft')+(v.customer_site_name?' · '+v.customer_site_name:''),saved:Date.now()})}
+await dPut({id:draftId||(draftId=crypto.randomUUID()),type:TY.id,crew:crew||null,v:{...v},p:{...p},gps,sig:sg||null,ex:[...document.querySelectorAll('.ex .f')].map(d=>d.dataset.k),pg,title:(v.work_order?'WO '+v.work_order:'Untitled draft')+(v.customer_site_name?' · '+v.customer_site_name:''),saved:Date.now()});localStorage.setItem('activeCop',draftId);return true}
 function restore(dr){dr.ex.forEach(k=>addX(k.split('_')[0],k));
 v={...dr.v};p={...dr.p};gps=dr.gps;xn=dr.ex.reduce((a,k)=>Math.max(a,+k.split('_')[1]),0);
 syncSectors();
@@ -127,7 +163,7 @@ document.querySelectorAll('form [name]').forEach(el=>{const x=v[el.name];if(x===
 if(el.type=='radio')el.checked=el.value==x;else if(el.type=='checkbox')el.checked=x.includes(el.value);else el.value=x});
 Object.keys(p).forEach(k=>{const f=document.querySelector(`.f[data-k="${k}"] input[type=file]`);if(f){const im=f.nextElementSibling;im.src=URL.createObjectURL(p[k]);im.hidden=false}});
 refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
-async function home(note){hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
+async function home(note){inForm=0;clearTimeout(at);clearInterval(cpoll);crew=null;pool=[];loc=[];localStorage.removeItem('activeCop');hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
 app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}${c.url?' ↗':''}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
 app.querySelectorAll('.tile').forEach((t,i)=>t.onclick=()=>COPS[i].url?window.open(COPS[i].url,'_blank','noopener'):form(null,null,COPS[i].id));
 ds.forEach(d=>{const e=document.createElement('div');e.className='dr';e.innerHTML='<div><b></b><div class="n"></div></div><button class="btn s">Resume</button><button class="btn s">Delete</button>';
@@ -136,18 +172,23 @@ const[r,x]=e.querySelectorAll('button');r.onclick=()=>form(null,d,d.type);x.oncl
 // ---- sync ----
 let busy=0,lastErr='';
 async function sync(){if(busy)return;busy=1;try{const{data:{session}}=await sb.auth.getSession();if(!session){busy=0;return}
-for(const r of await qAll()){try{const ph={};
+for(const r of (await qAll()).sort((a,b)=>a.saved-b.saved)){try{if(r.kind=='cp'){const{error:e1}=await sb.storage.from('cop-photos').upload(r.path,r.blob,{contentType:'image/jpeg'});if(e1&&!(e1.statusCode=='409'||/already exists/i.test(e1.message)))throw new Error('crew photo: '+e1.message);const{error:e2}=await sb.from('job_photos').insert({client_id:r.id,job_id:r.job,field_key:r.key,path:r.path});if(e2&&e2.code!='23505')throw new Error('crew photo record: '+e2.message);await qDel(r.id);lastErr='';continue}const ph={};
 for(const[k,b]of Object.entries(r.photos)){const path=`${session.user.id}/${r.id}/${k}.${k=='tech_signature'?'png':'jpg'}`;
 const{error}=await sb.storage.from('cop-photos').upload(path,b,{contentType:b.type});
-if(error&&!(error.statusCode=='409'||/already exists/i.test(error.message)))throw Object.assign(new Error('photo '+k+' ('+Math.round(b.size/1024)+' KB): '+error.message),{});ph[k]=path}
-const{error}=await sb.from('cops').insert({client_id:r.id,data:{...r.data,photos:ph}});
+if(error&&!(error.statusCode=='409'||/already exists/i.test(error.message)))throw Object.assign(new Error('photo '+k+' ('+Math.round(b.size/1024)+' KB): '+error.message),{});ph[k]=path}const d={...r.data};
+if(d.crew_job){const{data:rows,error:e3}=await sb.from('job_photos').select('field_key,path').eq('job_id',d.crew_job).order('created_at');
+if(e3)throw new Error('crew photos: '+e3.message);const g={};rows.forEach(x=>(g[x.field_key]=g[x.field_key]||[]).push(x.path));
+Object.keys(g).forEach(k=>g[k].forEach((pa,i)=>ph[i?k+'__'+(i+1):k]=pa));
+d.sectors=[...new Set([...(d.sectors||[]),...SECT.filter(s=>Object.keys(g).some(k=>k.startsWith(s+'_')))])]}
+const{error}=await sb.from('cops').insert({client_id:r.id,data:{...d,photos:ph}});
 if(error&&error.code!='23505')throw new Error('saving record: '+error.message);await qDel(r.id);lastErr=''}catch(e){lastErr=(e.message||String(e))+(navigator.onLine?'':' (phone is offline)');break}}}catch(e){lastErr=e.message}busy=0;status()}
 async function status(){const n=(await qAll()).length;$('#q').textContent=n?`${n} waiting to upload${lastErr?' ⚠':''}`:'All uploaded';$('#q').title=lastErr}
 $('#q').onclick=()=>{sync();if(lastErr)alert(lastErr)};
 $('#out').onclick=async()=>{await sb.auth.signOut();login()};
-$('#hm').onclick=()=>{if(confirm('Go home? Anything not saved as a draft will be lost.'))home()};
-$('#sd').onclick=async()=>{await saveDraft();home('Draft saved. Resume it any time from Drafts below.')};
-async function start(){const{data:{session}}=await sb.auth.getSession();if(session){home();sync()}else login();status()}
+$('#hm').onclick=async()=>{const ok=await saveDraft();home(ok?'Saved to Drafts. Resume it any time.':'')};
+$('#sd').onclick=async()=>{const ok=await saveDraft();home(ok?'Draft saved. Resume it any time from Drafts below.':'')};
+async function start(){const{data:{session}}=await sb.auth.getSession();if(session){const id=localStorage.getItem('activeCop'),dr=id&&(await dAll()).find(d=>d.id==id);if(dr)form('Restored where you left off.',dr,dr.type);else home();sync()}else login();status()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)autosave(true)});addEventListener('pagehide',()=>autosave(true));
 addEventListener('online',sync);setInterval(sync,60000);
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 start();

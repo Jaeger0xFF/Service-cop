@@ -39,14 +39,14 @@ const dAll=()=>tx('d','readonly',s=>s.getAll()),dPut=r=>tx('d','readwrite',s=>s.
 // ---- form definition: [key,label,type,required,options,showWhen,longLabel] ----
 const SECT=['alpha','beta','gamma','delta','epsilon','zeta'],cap=s=>s[0].toUpperCase()+s.slice(1);
 const T=(k,l)=>[k,l,'t',1],YN=(k,l)=>[k,l,'yn',1],PH=(k,l,r=1,sh)=>[k,l,'p',r,0,sh];
-const SFR=[['sector_overall','Sector overall'],['rru_weatherproofing','RRU weatherproofing'],['antenna_weatherproofing','Antenna weatherproofing'],['rru_lights','RRU lights'],['rru_serial','RRU serial number'],['rru_grounding','RRU grounding'],['rru_overall','RRU overall'],['new_rru_serial','New RRU serial number',1]];
-const SFA=[['antenna_overall_before','Antenna overall (before)'],['antenna_old_plate','Old antenna model and serial plate'],['azimuth_tilt_before','Azimuth and tilt (before)',1],['antenna_weatherproofing_before','Antenna weatherproofing (before)'],['jumpers_connectors','Jumpers and connectors'],['antenna_new_plate','New antenna model and serial plate'],['azimuth_tilt_after','Azimuth and tilt (after)',1],['antenna_overall_after','New antenna overall'],['antenna_weatherproofing_after','New antenna weatherproofing',1]];
+const SFR=[['sector_overall','Sector overall'],['rru_weatherproofing','RRU weatherproofing'],['antenna_weatherproofing','Antenna weatherproofing'],['rru_lights','RRU lights'],['rru_serial','RRU serial number'],['rru_serial_text','RRU serial number (type it)',1,'t'],['rru_grounding','RRU grounding'],['rru_overall','RRU overall'],['new_rru_serial','New RRU serial number',1],['new_rru_serial_text','New RRU serial number (type it)',1,'t']];
+const SFA=[['antenna_overall_before','Antenna overall (before)'],['antenna_old_plate','Old antenna model and serial plate'],['antenna_old_serial_text','Old antenna serial number (type it)',1,'t'],['azimuth_tilt_before','Azimuth and tilt (before)',1],['antenna_weatherproofing_before','Antenna weatherproofing (before)'],['jumpers_connectors','Jumpers and connectors'],['antenna_new_plate','New antenna model and serial plate'],['antenna_new_serial_text','New antenna serial number (type it)',1,'t'],['azimuth_tilt_after','Azimuth and tilt (after)',1],['antenna_overall_after','New antenna overall'],['antenna_weatherproofing_after','New antenna weatherproofing',1]];
 const TYPES={service:{id:'service',name:'Service COP',survey:'service_cop',sf:SFR},antenna:{id:'antenna',name:'Antenna replacement',survey:'antenna_replacement',sf:SFA}};
 const PG=[
-['Job info',[['Job info',[T('site_id','Site ID'),T('customer_site_name','Site name'),T('work_order','Work order #'),T('inspection_technician','Technician name')]],['Sector',[['sectors','Which sector are you working on?','m',1,SECT]]]]],
+['Job info',[['Job info',[['customer','Customer','r',1,['Ericsson','Verizon','Other']],['customer_other','Which customer?','t',1,0,v=>v.customer=='Other'],T('site_id','Site ID'),T('customer_site_name','Site name'),T('work_order','Work order #'),T('inspection_technician','Technician name')]],['Sector',[['sectors','Which sector are you working on?','m',1,SECT]]]]],
 ['Site photos',[['Before work',[PH('glamour_photo','Site glamour shot'),PH('site_fccnum_photo','FCC site signage'),PH('shelter_signage_photo','Shelter door signage'),PH('rbs_cabinet_condition_photo','Cabinet condition'),PH('log_book_entry_photo','Log book entry'),PH('bb_link_lights_before_photo','BB link lights (before)')]]],'p2'],
 ['',[],'p3'],
-['Work performed',[['Work performed',[YN('work_completed','Work completed?'),['resolution_type','Resolution type','s',1,['Hardware','Software','Access / site issue','Other']],YN('crane_lift_present','Crane lift present?'),['additional_site_count','Additional sites worked this visit','n',0],YN('return_visit_needed','Return visit needed?'),['return_visit_reason','Why is a return visit needed?','a',1,0,v=>v.return_visit_needed=='yes']]],
+['Work performed',[['Work performed',[YN('work_completed','Work completed?'),['resolution_type','Resolution type','s',1,['Hardware','Software','Access / site issue','Other']],YN('crane_lift_present','Crane lift present?'),YN('return_visit_needed','Return visit needed?'),['return_visit_reason','Why is a return visit needed?','a',1,0,v=>v.return_visit_needed=='yes']]],
 ['After work',[PH('bb_link_lights_after_photo','BB link lights (after)'),YN('shelter_cabinet_locked','Cabinet door locked?'),PH('shelter_cabinet_locked_photo','Photo: cabinet door locked',1,v=>v.shelter_cabinet_locked=='yes'),PH('compound_cleaned_photo1','Cleaned compound (1)'),PH('compound_cleaned_photo2','Cleaned compound (2)',0),YN('compound_gate_locked','Gate locked?'),PH('compound_gate_locked_photo','Photo: gate locked',1,v=>v.compound_gate_locked=='yes')]]]],
 ];
 let FM={},v,p,gps,sig,xn,pg=0,sgInit=0,TY=TYPES.service;
@@ -57,6 +57,7 @@ if(t=='n')h+=`<input name="${k}" type="number" min="0" inputmode="numeric">`;
 if(t=='a')h+=`<textarea name="${k}"></textarea>`;
 if(t=='s')h+=`<select name="${k}"><option value="">Select…</option>${o.map(x=>`<option>${x}</option>`).join('')}</select>`;
 if(t=='yn')h+=`<div class="yn">${['yes','no'].map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x=='yes'?'Yes':'No'}</span></label>`).join('')}</div>`;
+if(t=='r')h+=`<div class="yn">${o.map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x}</span></label>`).join('')}</div>`;
 if(t=='m')h+=`<div class="chk">${o.map(x=>`<label><input type="checkbox" name="${k}" value="${x}"> ${x}</label>`).join('')}</div>`;
 if(t=='p')h+=`<input type="file" name="${k}" accept="image/*"><img hidden alt="">`;
 d.innerHTML=h;return d}
@@ -70,7 +71,7 @@ function initSig(){const cv=$('#sg');if(sgInit||!cv)return;sgInit=1;const r=cv.g
 function syncSectors(){const sel=v.sectors||[],box=$('#s3');
 SECT.forEach(s=>{const id='sb_'+s,ex=document.getElementById(id);
 if(sel.includes(s)&&!ex){const b=document.createElement('div');b.id=id;b.innerHTML=`<h1 class="sn">${s}</h1>`;const sc=document.createElement('section');
-TY.sf.forEach(([k,l,o])=>{const x=[`${s}_${k}_photo`,l,'p',o?0:1,0,0,cap(s)+' '+l];FM[x[0]]=x;sc.append(fld(x))});b.append(sc);box.append(b)}
+TY.sf.forEach(([k,l,o,t])=>{t=t||'p';const x=[t=='p'?`${s}_${k}_photo`:`${s}_${k}`,l,t,o?0:1,0,0,cap(s)+' '+l];FM[x[0]]=x;sc.append(fld(x))});b.append(sc);box.append(b)}
 else if(!sel.includes(s)&&ex){ex.querySelectorAll('.f').forEach(d=>{delete FM[d.dataset.k];delete p[d.dataset.k]});ex.remove()}});
 SECT.forEach(s=>{const e=document.getElementById('sb_'+s);if(e)box.append(e)});$('#s3n').hidden=sel.length>0}
 function form(note,dr,ty){TY=TYPES[(dr&&dr.type)||ty||'service'];v={};p={};gps=null;sig=false;xn=0;FM={};EX={};pg=0;sgInit=0;draftId=dr?dr.id:null;sigBlob=dr?dr.sig:null;hdr('form');app.innerHTML='';
@@ -110,7 +111,7 @@ for(const k in FM){if(!show(k))continue;if(FM[k][2]=='p'){if(p[k])ph[k]=p[k]}els
 ph.tech_signature=await new Promise(o=>cv.toBlob(o,'image/png'));
 await qPut({id:crypto.randomUUID(),data,photos:ph,saved:Date.now()});
 if(draftId)await dDel(draftId);home('Saved on this phone. It uploads automatically when you have signal.');sync()};
-if(dr)restore(dr);else showPage(0)}
+refresh();if(dr)restore(dr);else showPage(0)}
 // ---- home, drafts ----
 let draftId=null,sigBlob=null,EX={};
 const COPS=[{id:'service',name:'Service COP',desc:'RRU swap close-out'},{id:'antenna',name:'Antenna replacement',desc:'Antenna swap close-out'},{id:'logbook',name:'Logbook',desc:'Job materials. Opens in a new tab',url:'https://murphy-tower-logbook1.vercel.app/'}];
@@ -121,9 +122,9 @@ const sg=sig&&sgInit?await new Promise(o=>cv.toBlob(o,'image/png')):sigBlob;
 await dPut({id:draftId||(draftId=crypto.randomUUID()),type:TY.id,v:{...v},p:{...p},gps,sig:sg||null,ex:[...document.querySelectorAll('.ex .f')].map(d=>d.dataset.k),pg,title:(v.work_order?'WO '+v.work_order:'Untitled draft')+(v.customer_site_name?' · '+v.customer_site_name:''),saved:Date.now()})}
 function restore(dr){dr.ex.forEach(k=>addX(k.split('_')[0],k));
 v={...dr.v};p={...dr.p};gps=dr.gps;xn=dr.ex.reduce((a,k)=>Math.max(a,+k.split('_')[1]),0);
+syncSectors();
 document.querySelectorAll('form [name]').forEach(el=>{const x=v[el.name];if(x===undefined||el.type=='file')return;
 if(el.type=='radio')el.checked=el.value==x;else if(el.type=='checkbox')el.checked=x.includes(el.value);else el.value=x});
-syncSectors();
 Object.keys(p).forEach(k=>{const f=document.querySelector(`.f[data-k="${k}"] input[type=file]`);if(f){const im=f.nextElementSibling;im.src=URL.createObjectURL(p[k]);im.hidden=false}});
 refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
 async function home(note){hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);

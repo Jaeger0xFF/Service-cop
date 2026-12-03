@@ -24,6 +24,7 @@ canvas{width:100%;height:140px;border:1px solid var(--bd);border-radius:8px;back
 .m{padding:10px;border-radius:8px;margin:8px 0;font-size:14px}.m.e{background:rgba(192,57,43,.14);color:var(--er)}.m.g{background:rgba(26,127,75,.14);color:var(--ok)}.n{color:var(--mu);font-size:13px}
 .tile{display:block;width:100%;text-align:left;padding:16px;border:1px solid var(--bd);border-radius:12px;background:var(--bg);color:var(--tx);margin-bottom:8px;font:inherit}.tile b{display:block;font-size:18px}.tile span{color:var(--mu);font-size:13px}
 .dr{display:flex;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--bd)}.dr>div{flex:1;min-width:0}.dr .btn{width:auto;margin:0;padding:8px 12px}header{flex-wrap:wrap}
+.pb{display:flex;gap:8px;margin-top:4px}.pb label{flex:1;display:block;text-align:center;margin:0;cursor:pointer}
 .f .cw{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.f .cw img{width:64px;height:64px;object-fit:cover;border-radius:6px;margin:0;max-height:none}
 </style></head><body>
 <header><b id="ttl">COPs</b><span id="q"></span><button id="hm" hidden>Home</button><button id="sd" hidden>Save draft</button><button id="out" hidden>Sign out</button></header>
@@ -52,6 +53,7 @@ const PG=[
 ];
 let FM={},v,p,gps,sig,xn,pg=0,sgInit=0,TY=TYPES.service;
 const show=k=>!FM[k][5]||FM[k][5](v);
+const PB=n=>`<div class="pb"><label class="btn s">Take photo<input type="file" accept="image/*" capture="environment" hidden${n}></label><label class="btn s">From files<input type="file" accept="image/*" hidden${n}></label></div>`;
 function fld(f){const[k,l,t,r,o]=f,d=document.createElement('div');d.className='f';d.dataset.k=k;let h=`<label>${l}${r?' *':''}</label>`;
 if(t=='t')h+=`<input name="${k}" type="text" autocomplete="off">`;
 if(t=='n')h+=`<input name="${k}" type="number" min="0" inputmode="numeric">`;
@@ -60,7 +62,7 @@ if(t=='s')h+=`<select name="${k}"><option value="">Select…</option>${o.map(x=>
 if(t=='yn')h+=`<div class="yn">${['yes','no'].map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x=='yes'?'Yes':'No'}</span></label>`).join('')}</div>`;
 if(t=='r')h+=`<div class="yn">${o.map(x=>`<label><input type="radio" name="${k}" value="${x}"><span>${x}</span></label>`).join('')}</div>`;
 if(t=='m')h+=`<div class="chk">${o.map(x=>`<label><input type="checkbox" name="${k}" value="${x}"> ${x}</label>`).join('')}</div>`;
-if(t=='p')h+=`<input type="file" name="${k}" accept="image/*"><img hidden alt=""><div class="cw" data-k="${k}"></div>`;
+if(t=='p')h+=PB(` name="${k}"`)+`<img hidden alt=""><div class="cw" data-k="${k}"></div>`;
 d.innerHTML=h;return d}
 const refresh=()=>document.querySelectorAll('.f').forEach(d=>{const f=FM[d.dataset.k];if(f)d.hidden=f[5]?!f[5](v):false});
 function shrink(f){return new Promise(ok=>{const i=new Image();i.onload=()=>{const s=Math.min(1,1400/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=i.width*s;c.height=i.height*s;c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(b=>ok(b||f),'image/jpeg',.8)};i.onerror=()=>ok(f);i.src=URL.createObjectURL(f)})}
@@ -92,7 +94,7 @@ s.insertAdjacentHTML('beforeend','<div class="f"><label>Technician signature *</
 f.append(d)});
 f.insertAdjacentHTML('beforeend','<nav><button type="button" id="bk" aria-label="Back">←</button><span id="pn"></span><button type="button" id="fw" aria-label="Next">→</button></nav>');
 app.append(f);if(note)app.insertAdjacentHTML('afterbegin',`<div class="m g">${note}</div>`);crewUI('solo');if(crew)crewStart();
-f.onchange=async e=>{const t=e.target;if(t.name=='cmode'){crewUI(t.value);return}if(t.type=='file'){const x=t.files[0];if(!x)return;const b=await shrink(x);if(crew){await crewAdd(t.name,b);t.value='';return}p[t.name]=b;const im=t.nextElementSibling;im.src=URL.createObjectURL(p[t.name]);im.hidden=false;autosave();return}
+f.onchange=async e=>{const t=e.target;if(t.name=='cmode'){crewUI(t.value);return}if(t.type=='file'){const x=t.files[0];if(!x)return;const b=await shrink(x);if(crew){await crewAdd(t.name,b);t.value='';return}p[t.name]=b;const im=t.closest('.f').querySelector('img');im.src=URL.createObjectURL(p[t.name]);im.hidden=false;autosave();return}
 if(t.type=='checkbox'){v[t.name]=[...f.querySelectorAll(`[name=${t.name}]:checked`)].map(c=>c.value);if(t.name=='sectors')syncSectors()}else v[t.name]=t.value;refresh();autosave()};
 f.oninput=e=>{if(e.target.name&&(e.target.type=='text'||e.target.type=='number'||e.target.tagName=='TEXTAREA')){v[e.target.name]=e.target.value;autosave()}};
 $('#bk').onclick=()=>showPage(pg-1);$('#fw').onclick=()=>showPage(pg+1);
@@ -144,7 +146,7 @@ app.innerHTML='<section><h2>Crew COP</h2><b id="cj"></b><div class="n">Photos yo
 $('#cj').textContent='WO '+(j.o_wo||'')+' · '+(j.o_site||'');
 $('#cs').innerHTML=SECT.map(s=>`<label><input type="checkbox" value="${s}"> ${s}</label>`).join('');
 const draw=()=>{const sel=[...document.querySelectorAll('#cs input:checked')].map(c=>c.value),box=$('#cl2');box.innerHTML='';
-const add=(t,fs)=>{const s=document.createElement('section');s.innerHTML=`<h2>${t}</h2>`;fs.forEach(([k,l])=>{const d=document.createElement('div');d.className='f';d.dataset.k=k;d.innerHTML=`<label>${l}</label><input type="file" accept="image/*"><div class="cw" data-k="${k}"></div>`;d.querySelector('input').onchange=async e=>{const x=e.target.files[0];if(x){await crewAdd(k,await shrink(x));e.target.value=''}};s.append(d)});box.append(s)};
+const add=(t,fs)=>{const s=document.createElement('section');s.innerHTML=`<h2>${t}</h2>`;fs.forEach(([k,l])=>{const d=document.createElement('div');d.className='f';d.dataset.k=k;d.innerHTML=`<label>${l}</label>${PB('')}<div class="cw" data-k="${k}"></div>`;d.querySelectorAll('input').forEach(i=>i.onchange=async e=>{const x=e.target.files[0];if(x){await crewAdd(k,await shrink(x));e.target.value=''}});s.append(d)});box.append(s)};
 add('Site photos',PG[1][1][0][1]);
 sel.forEach(s=>add(cap(s),TY.sf.filter(f=>f[3]!='t').map(([k,l])=>[`${s}_${k}_photo`,l])));
 add('After work',PG[3][1][1][1].filter(f=>f[2]=='p'));crewDraw()};
@@ -161,7 +163,7 @@ v={...dr.v};p={...dr.p};gps=dr.gps;xn=dr.ex.reduce((a,k)=>Math.max(a,+k.split('_
 syncSectors();
 document.querySelectorAll('form [name]').forEach(el=>{const x=v[el.name];if(x===undefined||el.type=='file')return;
 if(el.type=='radio')el.checked=el.value==x;else if(el.type=='checkbox')el.checked=x.includes(el.value);else el.value=x});
-Object.keys(p).forEach(k=>{const f=document.querySelector(`.f[data-k="${k}"] input[type=file]`);if(f){const im=f.nextElementSibling;im.src=URL.createObjectURL(p[k]);im.hidden=false}});
+Object.keys(p).forEach(k=>{const im=document.querySelector(`.f[data-k="${k}"] img`);if(im){im.src=URL.createObjectURL(p[k]);im.hidden=false}});
 refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
 async function home(note){inForm=0;clearTimeout(at);clearInterval(cpoll);crew=null;pool=[];loc=[];localStorage.removeItem('activeCop');hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
 app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}${c.url?' ↗':''}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;

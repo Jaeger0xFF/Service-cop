@@ -152,8 +152,9 @@ sel.forEach(s=>add(cap(s),TY.sf.filter(f=>f[3]!='t').map(([k,l])=>[`${s}_${k}_ph
 add('After work',PG[3][1][1][1].filter(f=>f[2]=='p'));crewDraw()};
 $('#cs').onchange=draw;draw();crewStart()}
 function autosave(now){if(!inForm)return;clearTimeout(at);at=setTimeout(saveDraft,now?0:700)}
-const COPS=[{id:'service',name:'Service COP',desc:'RRU swap close-out'},{id:'antenna',name:'Antenna replacement',desc:'Antenna swap close-out'},{id:'logbook',name:'Logbook',desc:'Job materials. Opens in a new tab',url:'https://murphy-tower-logbook1.vercel.app/'}];
-function hdr(m){$('#ttl').textContent=m=='form'?TY.name:m=='crew'?'Crew photos':'COPs';$('#hm').hidden=m!='form'&&m!='crew';$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
+const CATS=[['service','Service'],['newcon','New construction'],['civil','Civil'],['small','Small cell'],['net','Networking']];let hc=null,keepCat=0;
+const COPS=[{id:'service',cat:'service',name:'Service COP',desc:'RRU swap close-out'},{id:'antenna',cat:'service',name:'Antenna replacement',desc:'Antenna swap close-out'},{id:'logbook',name:'Logbook',desc:'Job materials. Opens in a new tab',url:'https://murphy-tower-logbook1.vercel.app/'}];
+function hdr(m){$('#ttl').textContent=m=='form'?TY.name:m=='crew'?'Crew photos':'Service COPs';$('#hm').hidden=m!='form'&&m!='crew';$('#sd').hidden=m!='form';$('#out').hidden=m!='home'}
 function addX(pre,key){const k=key||`${pre}_${++xn}`,x=[k,'Extra photo '+k.split('_')[1],'p',0];FM[k]=x;EX[pre].querySelector('.ex').append(fld(x))}
 async function saveDraft(){if(!inForm||!(Object.keys(v).length||Object.keys(p).length||sig||sigBlob||gps))return false;const cv=$('#sg');
 const sg=sig&&sgInit?await new Promise(o=>cv.toBlob(o,'image/png')):sigBlob;
@@ -165,9 +166,15 @@ document.querySelectorAll('form [name]').forEach(el=>{const x=v[el.name];if(x===
 if(el.type=='radio')el.checked=el.value==x;else if(el.type=='checkbox')el.checked=x.includes(el.value);else el.value=x});
 Object.keys(p).forEach(k=>{const im=document.querySelector(`.f[data-k="${k}"] img`);if(im){im.src=URL.createObjectURL(p[k]);im.hidden=false}});
 refresh();if(gps)$('#go').textContent=gps.lat.toFixed(5)+', '+gps.lon.toFixed(5);showPage(dr.pg||0)}
-async function home(note){inForm=0;clearTimeout(at);clearInterval(cpoll);crew=null;pool=[];loc=[];localStorage.removeItem('activeCop');hdr('home');const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
-app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+`<section><h2>Start a COP</h2>${COPS.map(c=>`<button class="tile"><b>${c.name}${c.url?' ↗':''}</b><span>${c.desc}</span></button>`).join('')}</section><section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
-app.querySelectorAll('.tile').forEach((t,i)=>t.onclick=()=>COPS[i].url?window.open(COPS[i].url,'_blank','noopener'):form(null,null,COPS[i].id));
+async function home(note){inForm=0;clearTimeout(at);clearInterval(cpoll);crew=null;pool=[];loc=[];localStorage.removeItem('activeCop');hdr('home');const cat=keepCat?hc:null;hc=cat;keepCat=0;const ds=(await dAll()).sort((a,b)=>b.saved-a.saved);
+const tl=c=>`<button class="tile"><b>${c.name}${c.url?' ↗':''}</b><span>${c.desc}</span></button>`;
+const list=cat?COPS.filter(c=>c.cat==cat):[];const cn=cat&&CATS.find(x=>x[0]==cat)[1];
+const top=cat?`<section><button class="btn s" id="cb0">‹ All categories</button><h2 style="margin-top:12px">${cn}</h2>${list.length?list.map(tl).join(''):'<p class="n">No COPs here yet.</p>'}</section>`
+:`<section><h2>Choose a category</h2>${CATS.map(([id,n])=>`<button class="tile cat" data-c="${id}"><b>${n}</b></button>`).join('')}</section><section><h2>Tools</h2>${COPS.filter(c=>c.url).map(tl).join('')}</section>`;
+app.innerHTML=(note?`<div class="m g">${note}</div>`:'')+top+`<section><h2>Drafts</h2><div id="dl">${ds.length?'':'<p class="n">No drafts yet. Tap Save draft inside a COP to keep your work.</p>'}</div></section>`;
+app.querySelectorAll('.tile.cat').forEach(t=>t.onclick=()=>{hc=t.dataset.c;keepCat=1;home()});
+const bk=$('#cb0');if(bk)bk.onclick=()=>{hc=null;home()};
+const act=cat?list:COPS.filter(c=>c.url);app.querySelectorAll('.tile:not(.cat)').forEach((t,i)=>t.onclick=()=>act[i].url?window.open(act[i].url,'_blank','noopener'):form(null,null,act[i].id));
 ds.forEach(d=>{const e=document.createElement('div');e.className='dr';e.innerHTML='<div><b></b><div class="n"></div></div><button class="btn s">Resume</button><button class="btn s">Delete</button>';
 e.querySelector('b').textContent=d.title;e.querySelector('.n').textContent=TYPES[d.type||'service'].name+' · Saved '+new Date(d.saved).toLocaleString();
 const[r,x]=e.querySelectorAll('button');r.onclick=()=>form(null,d,d.type);x.onclick=async()=>{if(confirm('Delete this draft?')){await dDel(d.id);home()}};$('#dl').append(e)})}

@@ -3,33 +3,40 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>COP Manager</title>
 <style>
-:root{--bg:#f4f6f9;--cd:#fff;--tx:#1b2430;--mu:#667085;--ac:#1f4e8c;--bd:#d5dbe3;color-scheme:light}
-@media(prefers-color-scheme:dark){:root{--bg:#12161c;--cd:#1b222b;--tx:#e8edf3;--mu:#9aa6b5;--ac:#6ea8ff;--bd:#2d3744;color-scheme:dark}}
+:root{--bg:#f4f6f9;--cd:#fff;--tx:#1b2430;--mu:#667085;--ac:#1f4e8c;--bd:#d5dbe3;--ok:#1a7f4b;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#12161c;--cd:#1b222b;--tx:#e8edf3;--mu:#9aa6b5;--ac:#6ea8ff;--bd:#2d3744;--ok:#4cc38a;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.4 -apple-system,Segoe UI,Roboto,Arial,sans-serif}
 header{position:sticky;top:0;background:var(--ac);color:#fff;padding:calc(10px + env(safe-area-inset-top,0px)) 14px 10px;display:flex;align-items:center;gap:10px;z-index:2}
 header b{flex:1;font-size:18px}header button{background:rgba(255,255,255,.2);color:#fff;border:0;border-radius:8px;padding:6px 10px}
+.tabs{display:flex;gap:8px;max-width:720px;margin:0 auto;padding:10px 12px 0}.tb{flex:1;padding:10px;border:1px solid var(--bd);border-radius:10px;background:var(--cd);color:var(--tx);font:inherit}.tb.on{background:var(--ac);color:#fff;border-color:var(--ac)}
 main{max-width:720px;margin:0 auto;padding:12px 12px calc(24px + env(safe-area-inset-bottom,0px))}
 .c{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
 .r{cursor:pointer}.n{color:var(--mu);font-size:13px}
 input{width:100%;padding:11px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:inherit;margin-bottom:10px}
 .b{padding:10px 14px;border:1px solid var(--bd);border-radius:8px;background:var(--cd);color:var(--tx);font:inherit;margin-bottom:10px}
 table{width:100%;border-collapse:collapse;font-size:14px}td{padding:6px 4px;border-bottom:1px solid var(--bd);vertical-align:top}td:first-child{color:var(--mu);width:42%;text-transform:capitalize}
+.t2 th,.t2 td{padding:6px 4px;border-bottom:1px solid var(--bd);text-align:left;font-size:13px}.t2 td:first-child{width:auto;color:var(--tx);text-transform:none}
 .g{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g figure{margin:0}.g img{width:100%;border-radius:8px;display:block;background:#fff}.g figcaption{font-size:12px;color:var(--mu);margin-top:2px}
+.kp{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}.k{background:var(--cd);border:1px solid var(--bd);border-radius:12px;padding:10px}.k b{display:block;font-size:22px}.k span{font-size:12px;color:var(--mu)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--ok);margin-right:6px}h3{margin:0 0 8px;font-size:15px}
+.bars{display:flex;align-items:flex-end;gap:4px;height:70px}.bars div{flex:1;background:var(--ac);border-radius:3px 3px 0 0;min-height:2px}.lbl{display:flex;gap:4px;font-size:10px;color:var(--mu)}.lbl span{flex:1;text-align:center}
 </style></head><body>
 <header><b>COP Manager</b><button id="rf">Refresh</button></header>
+<div class="tabs"><button class="tb on" id="tc">COPs</button><button class="tb" id="ta">Activity</button></div>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
 const sb=supabase.createClient('https://vlbxppkedzhtemfzfbwi.supabase.co','sb_publishable_ehgyV4wSUNTIugyHTnSYYQ_afeTzvUl');
-const app=document.getElementById('app');let rows=[];
+const app=document.getElementById('app');let rows=[],tab='c';
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const nice=k=>k.replace(/_/g,' ').replace(/ photo$/,'');
+function setTab(t){tab=t;document.getElementById('tc').className='tb'+(t=='c'?' on':'');document.getElementById('ta').className='tb'+(t=='a'?' on':'');t=='c'?load():activity()}
 async function start(){
 const{data:{session}}=await sb.auth.getSession();
 if(!session){app.innerHTML='<div class="c">Sign in on the main COP app first, then reload this page.<br><br><a href="./">Open COP app</a></div>';return}
 const{data:m}=await sb.from('managers').select('user_id');
 if(!m||!m.length){app.innerHTML='<div class="c">This login isn’t set up as a manager.</div>';return}
-load()}
+setTab('c')}
 async function load(){app.innerHTML='<p class="n">Loading…</p>';
 const{data,error}=await sb.from('cops').select('id,created_at,data').order('created_at',{ascending:false}).limit(200);
 if(error){app.innerHTML='<div class="c">Couldn’t load: '+esc(error.message)+'</div>';return}
@@ -57,6 +64,47 @@ document.getElementById('pn').textContent=keys.length+' photos (tap one to open 
 const g=document.getElementById('g');
 keys.forEach((k,i)=>{const u=data[i]&&data[i].signedUrl;if(!u)return;const f=document.createElement('figure');
 f.innerHTML='<a href="'+u+'" target="_blank"><img loading="lazy" alt=""></a><figcaption>'+esc(nice(k))+'</figcaption>';f.querySelector('img').src=u;g.append(f)})}
-document.getElementById('rf').onclick=load;
+// ---- Activity ----
+const fmt=s=>s>=3600?Math.floor(s/3600)+'h '+Math.round(s%3600/60)+'m':s>=60?Math.round(s/60)+' min':Math.round(s)+' s';
+const ago=t=>{const m=Math.round((Date.now()-new Date(t))/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':new Date(t).toLocaleDateString()};
+const clock=t=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+const nm=e=>esc((e||'unknown').split('@')[0]);
+const TN={service:'Service COP',antenna:'Antenna replacement'};
+async function activity(){app.innerHTML='<p class="n">Loading activity…</p>';
+const since=new Date(Date.now()-30*864e5).toISOString();
+const[a,b]=await Promise.all([sb.from('app_presence').select('user_id,email,last_seen,last_open'),sb.from('app_events').select('user_id,email,kind,cop_type,secs,created_at').gte('created_at',since).order('created_at',{ascending:false}).limit(5000)]);
+if(a.error||b.error){app.innerHTML='<div class="c">Couldn’t load activity: '+esc((a.error||b.error).message)+'</div>';return}
+const P=a.data,E=b.data,now=Date.now(),d0=new Date();d0.setHours(0,0,0,0);const T0=+d0,D=864e5;
+const age=e=>now-new Date(e.created_at),inD=e=>+new Date(e.created_at)>=T0,inW=e=>age(e)<7*D;
+const U=l=>new Set(l.map(e=>e.user_id)).size;
+const op=E.filter(e=>e.kind=='open'),st=E.filter(e=>e.kind=='cop_start'),co=E.filter(e=>e.kind=='cop_complete');
+const avg=l=>{l=l.filter(e=>e.secs>0);return l.length?fmt(l.reduce((s,e)=>s+e.secs,0)/l.length):'—'};
+const on=P.filter(x=>now-new Date(x.last_seen)<150000);
+const K=(n,l)=>'<div class="k"><b>'+n+'</b><span>'+l+'</span></div>';
+let h='<div class="kp">'+K(on.length,'Online now')+K(U(op.filter(inD)),'Opened the app today')
++K(U(op.filter(inD))+' / '+U(op.filter(inW))+' / '+U(op),'Visitors: today / 7 days / 30 days')
++K(op.filter(inD).length+' / '+op.filter(inW).length+' / '+op.length,'Opens: today / 7 days / 30 days')
++K(st.filter(inD).length+' / '+st.filter(inW).length+' / '+st.length,'COPs started: today / 7 / 30 days')
++K(co.filter(inD).length+' / '+co.filter(inW).length+' / '+co.length,'COPs completed: today / 7 / 30 days')
++K(avg(co),'Average time to complete a COP')+K(st.length?Math.round(100*co.length/st.length)+'%':'—','Completion rate (30 days)')+'</div>';
+h+='<div class="c"><h3>Online now</h3>'+(on.length?on.map(x=>'<div><span class="dot"></span>'+nm(x.email)+' <span class="n">· active '+ago(x.last_seen)+'</span></div>').join(''):'<span class="n">Nobody online right now.</span>')+'</div>';
+const g={};op.filter(inD).forEach(e=>{const o=g[e.user_id]=g[e.user_id]||{e:e.email,n:0,first:e.created_at,last:e.created_at};o.n++;if(e.created_at<o.first)o.first=e.created_at;if(e.created_at>o.last)o.last=e.created_at});
+const gl=Object.values(g);
+h+='<div class="c"><h3>Opened the app today</h3>'+(gl.length?gl.map(o=>'<div>'+nm(o.e)+' <span class="n">· first '+clock(o.first)+', latest '+clock(o.last)+' · '+o.n+' open'+(o.n>1?'s':'')+'</span></div>').join(''):'<span class="n">Nobody yet today.</span>')+'</div>';
+const ids=[...new Set([...P.map(x=>x.user_id),...E.map(e=>e.user_id)])];
+const rowsU=ids.map(id=>{const p=P.find(x=>x.user_id==id),ev=E.filter(e=>e.user_id==id),c=ev.filter(e=>e.kind=='cop_complete');return{e:(p&&p.email)||(ev[0]&&ev[0].email),ls:p&&p.last_seen,o:ev.filter(e=>e.kind=='open').length,s:ev.filter(e=>e.kind=='cop_start').length,c:c.length,a:avg(c)}}).sort((x,y)=>new Date(y.ls||0)-new Date(x.ls||0));
+h+='<div class="c"><h3>By employee (last 30 days)</h3><table class="t2"><tr><th>Employee</th><th>Last active</th><th>Opens</th><th>Started</th><th>Done</th><th>Avg</th></tr>'+rowsU.map(r=>'<tr><td>'+nm(r.e)+'</td><td>'+(r.ls?ago(r.ls):'—')+'</td><td>'+r.o+'</td><td>'+r.s+'</td><td>'+r.c+'</td><td>'+r.a+'</td></tr>').join('')+'</table></div>';
+h+='<div class="c"><h3>By COP type (last 30 days)</h3><table class="t2"><tr><th>Type</th><th>Started</th><th>Done</th><th>Avg time</th></tr>'+Object.keys(TN).map(t=>{const c=co.filter(e=>e.cop_type==t);return'<tr><td>'+TN[t]+'</td><td>'+st.filter(e=>e.cop_type==t).length+'</td><td>'+c.length+'</td><td>'+avg(c)+'</td></tr>'}).join('')+'</table></div>';
+const days=[...Array(14)].map((_,i)=>{const d=new Date(T0-(13-i)*D);return{l:d.getDate(),n:0,t:+d}});
+co.forEach(e=>{const t=+new Date(e.created_at);for(let i=13;i>=0;i--)if(t>=days[i].t){days[i].n++;break}});
+const mx=Math.max(1,...days.map(d=>d.n));
+h+='<div class="c"><h3>COPs completed, last 14 days</h3><div class="bars">'+days.map(d=>'<div style="height:'+Math.round(100*d.n/mx)+'%" title="'+d.n+'"></div>').join('')+'</div><div class="lbl">'+days.map(d=>'<span>'+d.l+'</span>').join('')+'</div></div>';
+const hr=Array(24).fill(0);op.forEach(e=>hr[new Date(e.created_at).getHours()]++);
+const top=hr.map((n,i)=>[n,i]).filter(x=>x[0]).sort((x,y)=>y[0]-x[0]).slice(0,3).map(x=>(x[1]%12||12)+(x[1]<12?' am':' pm')).join(', ');
+h+='<div class="c"><h3>Busiest hours</h3>'+(top||'<span class="n">Not enough data yet.</span>')+'</div>';
+h+='<p class="n">Online means active in the last 2 minutes. Time to complete counts only the minutes the form was open on screen. Numbers start from the day this update went live.</p>';
+app.innerHTML=h}
+document.getElementById('rf').onclick=()=>tab=='c'?load():activity();
+document.getElementById('tc').onclick=()=>setTab('c');document.getElementById('ta').onclick=()=>setTab('a');
 start();
 </script></body></html>
